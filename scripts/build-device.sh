@@ -15,7 +15,9 @@ SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 CLANG=$(xcrun --sdk iphoneos --find clang)
 TARGET="arm64-apple-ios${MIN}"
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
+STAGE=""
+cleanup() { rm -rf "$WORK" "$STAGE" 2>/dev/null || true; }
+trap cleanup EXIT
 BUNDLE="dist/ios-arm64/${NAME}.app"
 mkdir -p "$BUNDLE"
 
@@ -133,9 +135,9 @@ codesign --force --sign - "$BUNDLE"
 
 echo "==> Packing IPA"
 STAGE=$(mktemp -d)
-trap 'rm -rf "$WORK" "$STAGE"' EXIT
 mkdir -p "$STAGE/Payload"
 cp -R "$BUNDLE" "$STAGE/Payload/"
 IPA="dist/ios-arm64/mygo-music-${VERSION}.ipa"
 ditto -c -k --sequesterRsrc --keepParent "$STAGE/Payload" "$IPA"
 echo "Built: $IPA ($(du -h "$IPA" | cut -f1))"
+exit 0
